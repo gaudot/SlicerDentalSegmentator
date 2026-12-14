@@ -208,7 +208,7 @@ In an ex vivo pilot study, DentalSegmentator demonstrated similar tooth segmenta
 
 DentalSegmentator can support a wide range of clinical and translational research projects involving dental and craniofacial imaging.
 
-The following publications illustrate some of its potential applications.
+The following publications illustrate some of its potential applications, without being exhaustive.
 
 ### Quantification of Root Resorption
 
@@ -236,6 +236,11 @@ The following publications illustrate some of its potential applications.
 
 > Oğuz F, Özden S. Three-Dimensional Evaluation of TMJ Morphology in Individuals with Maxillary or Mandibular Impacted Canines: A CBCT-Based Retrospective Study. *Diagnostics*. 2026;16(3):496.
 > https://doi.org/10.3390/diagnostics16030496
+
+### Finite Element Modelling
+
+> Merkulov MA, et al. Second-molar attachment-free aligner distalization: Detailed finite element analysis, International Orthodontics 25 (2027) 101272.
+> https://doi.org/10.1016/j.ortho.2026.101272
 
 ### Guided Endodontics
 
