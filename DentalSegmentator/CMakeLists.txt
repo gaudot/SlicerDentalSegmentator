@@ -12,6 +12,7 @@ set(MODULE_PYTHON_SCRIPTS
   ${MODULE_NAME}Lib/Utils.py
   Testing/__init__.py
   Testing/IntegrationTestCase.py
+  Testing/PythonDependencyCheckerTestCase.py
   Testing/SegmentationWidgetTestCase.py
   Testing/Utils.py
   )

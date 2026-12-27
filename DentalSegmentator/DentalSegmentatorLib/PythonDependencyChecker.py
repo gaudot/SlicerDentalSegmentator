@@ -1,4 +1,5 @@
 import json
+import tempfile
 import zipfile
 from pathlib import Path
 from typing import Optional, Callable
@@ -15,7 +16,7 @@ def hasInternetConnection(timeOut_sec=2) -> bool:
     try:
         requests.get("https://www.google.com", timeout=timeOut_sec)
         return True
-    except requests.ConnectionError:
+    except requests.RequestException:
         return False
 
 
@@ -51,11 +52,12 @@ class PythonDependencyChecker:
             return self.downloadWeights(progressCallback)
 
         elif self.areWeightsOutdated():
-            if qt.QMessageBox.question(
-                    None,
-                    "New weights are available",
-                    "New weights are available. Would you like to download them?"
-            ):
+            ret = qt.QMessageBox.question(
+                None,
+                "New weights are available",
+                "New weights are available. Would you like to download them?"
+            )
+            if ret == qt.QMessageBox.Yes:
                 return self.downloadWeights(progressCallback)
         return True
 
@@ -65,6 +67,7 @@ class PythonDependencyChecker:
     def getLatestReleaseUrl(self) -> str | None:
         try:
             from github import Github, GithubException
+            from requests import RequestException
         except ImportError:
             return None
 
@@ -73,7 +76,7 @@ class PythonDependencyChecker:
             repo = g.get_repo(self.repo_path)
             assets = [asset for release in repo.get_releases() for asset in release.get_assets()]
             return assets[0].browser_download_url
-        except GithubException:
+        except (GithubException, RequestException, IndexError):
             return None
 
     def areWeightsOutdated(self) -> bool:
@@ -114,8 +117,8 @@ class PythonDependencyChecker:
 
     def downloadWeights(self, progressCallback) -> bool:
         """
-        Removes the weight folder and tries to download the weights from the GitHub page.
-        If an internet connection is not available, keeps the current weights unchanged.
+        Downloads the weights from the GitHub page and replaces the content of the weight folder.
+        If the download fails or the archive is invalid, keeps the current weights unchanged.
 
         :returns: True if download was successful. False in case of no internet or failure during download.
         """
@@ -132,23 +135,28 @@ class PythonDependencyChecker:
             )
             return False
 
-        if self.destWeightFolder.exists():
-            shutil.rmtree(self.destWeightFolder)
-        self.destWeightFolder.mkdir(parents=True, exist_ok=True)
-
         try:
             download_url = self.getLatestReleaseUrl()
+            if download_url is None:
+                raise RuntimeError("Failed to get the weights download URL from GitHub.")
+
             session = requests.Session()
-            response = session.get(download_url, stream=True)
+            response = session.get(download_url, stream=True, timeout=30)
             response.raise_for_status()
 
-            file_name = download_url.split("/")[-1]
-            destZipPath = self.destWeightFolder / file_name
-            with open(destZipPath, "wb") as f:
-                for chunk in response.iter_content(1024 * 1024):
-                    f.write(chunk)
+            with tempfile.TemporaryDirectory() as tmpDir:
+                zipPath = Path(tmpDir) / download_url.split("/")[-1]
+                with open(zipPath, "wb") as f:
+                    for chunk in response.iter_content(1024 * 1024):
+                        f.write(chunk)
 
-            self.extractWeightsToWeightsFolder(destZipPath)
+                # Only remove the current weights once the new archive is complete
+                self.checkWeightsArchive(zipPath)
+                if self.destWeightFolder.exists():
+                    shutil.rmtree(self.destWeightFolder)
+                self.destWeightFolder.mkdir(parents=True, exist_ok=True)
+                self.extractWeightsToWeightsFolder(zipPath)
+
             self.writeDownloadInfoURL(download_url)
             return True
         except Exception:  # noqa
@@ -161,9 +169,32 @@ class PythonDependencyChecker:
             )
             return False
 
-    def extractWeightsToWeightsFolder(self, zipPath):
+    @staticmethod
+    def checkWeightsArchive(zipPath):
+        """
+        Raises an exception if the archive is not a zip file, is corrupted or doesn't contain any model.
+        """
         with zipfile.ZipFile(zipPath, "r") as f:
-            f.extractall(self.destWeightFolder)
+            corruptedFile = f.testzip()
+            hasModel = any(Path(name).name == "dataset.json" for name in f.namelist())
+        if corruptedFile is not None:
+            raise zipfile.BadZipFile(f"Corrupted file in weights archive: {corruptedFile}")
+        if not hasModel:
+            raise RuntimeError("No dataset.json file found in weights archive.")
+
+    def extractWeightsToWeightsFolder(self, zipPath):
+        """
+        Extracts the archive to the weight folder. If the extraction fails, removes the partially extracted weights so
+        that they are downloaded again on next run.
+        """
+        import shutil
+
+        try:
+            with zipfile.ZipFile(zipPath, "r") as f:
+                f.extractall(self.destWeightFolder)
+        except Exception:
+            shutil.rmtree(self.destWeightFolder, ignore_errors=True)
+            raise
 
     def writeDownloadInfoURL(self, download_url):
         self.getWeightDownloadInfoPath().write_text(json.dumps({"download_url": download_url}))
