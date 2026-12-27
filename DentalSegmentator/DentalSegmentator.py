@@ -33,14 +33,29 @@ class DentalSegmentatorWidget(ScriptedLoadableModuleWidget):
     def __init__(self, parent=None) -> None:
         ScriptedLoadableModuleWidget.__init__(self, parent)
         self.logic = None
+        self.segmentationWidget = None
 
     def setup(self) -> None:
         """Called when the user opens the module the first time and the widget is initialized."""
         ScriptedLoadableModuleWidget.setup(self)
-        widget = SegmentationWidget()
-        self.logic = widget.logic
-        self.layout.addWidget(widget)
+        self.segmentationWidget = SegmentationWidget()
+        self.logic = self.segmentationWidget.logic
+        self.layout.addWidget(self.segmentationWidget)
         self.layout.addStretch()
+
+    def enter(self) -> None:
+        """Called each time the user opens the module."""
+        if self.segmentationWidget is not None:
+            self.segmentationWidget.installKeyboardShortcuts()
+
+    def exit(self) -> None:
+        """Called each time the user switches to another module."""
+        if self.segmentationWidget is not None:
+            self.segmentationWidget.uninstallKeyboardShortcuts()
+
+    def cleanup(self) -> None:
+        """Called when the module is reloaded, in which case exit is not called, or the application closes."""
+        self.exit()
 
 
 class DentalSegmentatorTest(ScriptedLoadableModuleTest):

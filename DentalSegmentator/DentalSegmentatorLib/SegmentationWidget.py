@@ -190,6 +190,20 @@ class SegmentationWidget(qt.QWidget):
         slicer.mrmlScene.RemoveObserver(self.sceneCloseObserver)
         super().__del__()
 
+    def installKeyboardShortcuts(self):
+        """
+        Enable the segment editor keyboard shortcuts. Shortcuts are installed on Slicer's main window and need to be
+        uninstalled when leaving the module.
+        """
+        self.segmentEditorWidget.installKeyboardShortcuts()
+
+    def uninstallKeyboardShortcuts(self):
+        """
+        Deactivate the current effect and disable the segment editor keyboard shortcuts.
+        """
+        self.segmentEditorWidget.setActiveEffect(None)
+        self.segmentEditorWidget.uninstallKeyboardShortcuts()
+
     def onSceneChanged(self, *_, doStopInference=True):
         if doStopInference:
             self.onStopClicked()
