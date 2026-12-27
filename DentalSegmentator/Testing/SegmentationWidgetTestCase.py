@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 import SampleData
 import slicer
 
+from DentalSegmentator import DentalSegmentatorWidget
 from DentalSegmentatorLib import SegmentationWidget, Signal, ExportFormat
 from .Utils import (
     DentalSegmentatorTestCase, get_test_multi_label_path, get_test_multi_label_path_with_segments_1_3_5,
@@ -187,6 +188,19 @@ class SegmentationWidgetTestCase(DentalSegmentatorTestCase):
         slicer.app.processEvents()
         self.assertTrue(self.widget.applyButton.isVisible())
         self.logic.stopSegmentation.assert_called_once()
+
+    def test_segment_editor_shortcuts_are_only_enabled_when_module_is_entered(self):
+        editor = MagicMock()
+        self.widget.segmentEditorWidget = editor
+        moduleWidget = MagicMock(segmentationWidget=self.widget)
+
+        DentalSegmentatorWidget.enter(moduleWidget)
+        editor.installKeyboardShortcuts.assert_called_once_with()
+        editor.uninstallKeyboardShortcuts.assert_not_called()
+
+        DentalSegmentatorWidget.exit(moduleWidget)
+        editor.setActiveEffect.assert_called_once_with(None)
+        editor.uninstallKeyboardShortcuts.assert_called_once_with()
 
     def test_toggle_layout(self):
         layoutManager = slicer.app.layoutManager()
