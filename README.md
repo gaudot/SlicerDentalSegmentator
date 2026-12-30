@@ -331,6 +331,33 @@ DentalSegmentator can also be used independently of the 3D Slicer graphical inte
 
 The pretrained model is available on Zenodo: [Download the pretrained model from Zenodo](https://zenodo.org/doi/10.5281/zenodo.10829674)
 
+After installing [nnU-Net v2](https://github.com/MIC-DKFZ/nnUNet) and extracting the archive, run:
+
+```bash
+nnUNetv2_predict_from_modelfolder \
+  -i INPUT_FOLDER \
+  -o OUTPUT_FOLDER \
+  -m Dataset112_DentalSegmentator_v100/nnUNetTrainer__nnUNetPlans__3d_fullres \
+  -f 0 \
+  -chk checkpoint_final.pth
+```
+
+- **Input files:** NIfTI volumes named with the `_0000` channel suffix, for example `case1_0000.nii.gz`. The result is saved as `case1.nii.gz`.
+- **Folds:** The model was trained on a single fold. `-f 0` is required, as nnU-Net looks for folds 0 to 4 by default.
+- **Device:** nnU-Net uses CUDA by default. Add `-device cpu` to run on the CPU.
+
+The values in the output correspond to the following structures:
+
+| Value | Structure              |
+|-------|------------------------|
+| 1     | Maxilla & Upper Skull  |
+| 2     | Mandible               |
+| 3     | Upper Teeth            |
+| 4     | Lower Teeth            |
+| 5     | Mandibular Canal       |
+
+Results may differ slightly from the 3D Slicer extension, which disables nnU-Net's test time augmentation (`--disable_tta`) and removes islands smaller than 60 mm³ from all structures except the mandibular canal.
+
 ---
 
 ## Contributing
